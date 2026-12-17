@@ -107,7 +107,7 @@ jobs:
         export ASEPRITE=$PWD/build/bin/aseprite
         cd tests
         $XVFB bash run-tests.sh
-       - name: Package Build
+    - name: Package Build
       if: startsWith(github.ref, 'refs/tags/')
       shell: bash
       run: |
