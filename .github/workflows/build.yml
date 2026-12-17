@@ -1,6 +1,29 @@
 name: build
 on: [push, pull_request]
 jobs:
+ release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: release-assets
+
+    - name: Publish Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ github.ref_name }}
+        name: ${{ github.ref_name }}
+        generate_release_notes: true
+        files: release-assets/**/*.tar.gz
   build:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -107,3 +130,16 @@ jobs:
         export ASEPRITE=$PWD/build/bin/aseprite
         cd tests
         $XVFB bash run-tests.sh
+       - name: Package Build
+      if: startsWith(github.ref, 'refs/tags/')
+      shell: bash
+      run: |
+        archive="aseprite-${{ matrix.os }}-${{ matrix.ui }}-${{ matrix.scripting }}-${{ matrix.build_type }}.tar.gz"
+        tar -czf "$archive" -C build/bin .
+    - name: Upload Build Artifact
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: actions/upload-artifact@v4
+      with:
+        name: aseprite-${{ matrix.os }}-${{ matrix.ui }}-${{ matrix.scripting }}-${{ matrix.build_type }}
+        path: aseprite-*.tar.gz
+        retention-days: 7
